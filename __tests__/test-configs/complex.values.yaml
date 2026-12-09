@@ -3,6 +3,6 @@ images:
   - name: image.test1
     value: test1
   - name: image.tag
-    value: 7b2617d2cfcc0d02506f5b9fd998377e7459b4e8
+    value: d88ca9747cabd0885840c4189dd720642368bca0
   - name: image.test2
     value: test2
