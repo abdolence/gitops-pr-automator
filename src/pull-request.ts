@@ -65,13 +65,11 @@ export async function createPullRequest(
     console.info(`Found ${existingPRs.length} existing PRs for ${config.id}`)
     const pullRequest = existingPRs[0]
 
-    // Merge the PR
-    await octokit.rest.repos.merge({
-      owner: gitOpsRepo.owner,
-      repo: gitOpsRepo.repo,
-      base: pullRequest.head.ref,
-      head: pullRequest.base.ref
-    })
+    await updateBranchFromBase(
+      octokit,
+      pullRequest.head.ref,
+      pullRequest.base.ref
+    )
 
     // Update the PR summary text
     await octokit.rest.pulls.update({
@@ -156,6 +154,46 @@ export async function createPullRequest(
       number: pullRequest.number,
       id: pullRequest.id
     }
+  }
+}
+
+/**
+ * Merges the base into the pull request branch. When the merge conflicts, the
+ * branch is reset to the base head instead: the release file changes are
+ * recomputed and committed on top of it afterwards, so nothing on the old
+ * branch needs keeping.
+ */
+async function updateBranchFromBase(
+  octokit: Octokit,
+  branchName: string,
+  baseName: string
+): Promise<void> {
+  const gitOpsRepo = github.context.repo
+  try {
+    await octokit.rest.repos.merge({
+      owner: gitOpsRepo.owner,
+      repo: gitOpsRepo.repo,
+      base: branchName,
+      head: baseName
+    })
+  } catch (error) {
+    if (!(error instanceof RequestError && error.status === 409)) throw error
+
+    console.warn(
+      `Merging '${baseName}' into '${branchName}' conflicts. Resetting '${branchName}' to '${baseName}'.`
+    )
+    const { data: baseRef } = await octokit.rest.git.getRef({
+      owner: gitOpsRepo.owner,
+      repo: gitOpsRepo.repo,
+      ref: `heads/${baseName}`
+    })
+    await octokit.rest.git.updateRef({
+      owner: gitOpsRepo.owner,
+      repo: gitOpsRepo.repo,
+      ref: `heads/${branchName}`,
+      sha: baseRef.object.sha,
+      force: true
+    })
   }
 }
 
