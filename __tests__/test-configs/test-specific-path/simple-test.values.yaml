@@ -1,5 +1,5 @@
 someKey: someValue
 image:
   repository: some-repo
-  version: d88ca9747cabd0885840c4189dd720642368bca0 # github-sha: d88ca9747cabd0885840c4189dd720642368bca0
+  version: v1.3.0 # github-sha: ef1250f9f2ab89ff8f9ce97e05c7ec8a1d29f32e
   otherKey: otherValue
