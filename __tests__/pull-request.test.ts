@@ -22,17 +22,20 @@ interface Calls {
   deletedRefs: string[]
   updatedPr: number[]
   createdBodies: string[]
+  resetRefs: string[]
 }
 
 function fakeOctokit(
   openPrs: FakePr[],
-  branches: string[]
+  branches: string[],
+  mergeError?: Error
 ): { octokit: Octokit; calls: Calls } {
   const calls: Calls = {
     closedPrs: [],
     deletedRefs: [],
     updatedPr: [],
-    createdBodies: []
+    createdBodies: [],
+    resetRefs: []
   }
   const octokit = {
     paginate: async (
@@ -48,12 +51,18 @@ function fakeOctokit(
             request: { method: 'GET', url: '', headers: {} }
           })
         },
-        merge: async () => ({}),
+        merge: async () => {
+          if (mergeError) throw mergeError
+          return {}
+        },
         createOrUpdateFileContents: async () => ({})
       },
       git: {
         getRef: async () => ({ data: { object: { sha: 'f'.repeat(40) } } }),
         createRef: async () => ({}),
+        updateRef: async ({ ref, force }: { ref: string; force: boolean }) => {
+          if (force) calls.resetRefs.push(ref)
+        },
         deleteRef: async ({ ref }: { ref: string }) => {
           calls.deletedRefs.push(ref)
         }
@@ -144,6 +153,37 @@ describe('createPullRequest', () => {
       'heads/automator-2024-01-01T00-00-00-000Z'
     ])
     expect(calls.updatedPr).toEqual([3])
+  })
+
+  describe('with an open pull request to update', () => {
+    const openPr = {
+      number: 5,
+      created_at: '2024-01-01T00:00:00Z',
+      head: { ref: 'automator-2024-01-01T00-00-00-000Z' }
+    }
+    const requestError = (status: number) =>
+      new RequestError('failed', status, {
+        request: { method: 'POST', url: '', headers: {} }
+      })
+
+    it('resets the branch to the base and carries on when the merge conflicts', async () => {
+      const { octokit, calls } = fakeOctokit([openPr], [], requestError(409))
+
+      const result = await createPullRequest(configWith({}), [], octokit)
+
+      expect(calls.resetRefs).toEqual([`heads/${openPr.head.ref}`])
+      expect(calls.updatedPr).toEqual([5])
+      expect(result.number).toBe(5)
+    })
+
+    it('fails on any other merge error', async () => {
+      const { octokit, calls } = fakeOctokit([openPr], [], requestError(500))
+
+      await expect(
+        createPullRequest(configWith({}), [], octokit)
+      ).rejects.toThrow('failed')
+      expect(calls.resetRefs).toEqual([])
+    })
   })
 
   it('cleans up stale automator branches but not those of open pull requests', async () => {
