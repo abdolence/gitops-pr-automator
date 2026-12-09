@@ -1,9 +1,9 @@
 someKey: someValue
 image1:
   repository: some-repo
-  tag: 680554764f8dc64c5138c5aa790f3ccfb54ed7e5
+  tag: 353f0d09a58236f64dbbdf3450578a9b4080f4a3
   otherKey: otherValue
 image2:
   repository: some-repo
-  tag: 680554764f8dc64c5138c5aa790f3ccfb54ed7e5
+  tag: 353f0d09a58236f64dbbdf3450578a9b4080f4a3
   otherKey: otherValue
