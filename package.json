@@ -82,7 +82,7 @@
     "@actions/github": "^9.1.1",
     "@actions/glob": "^0.7.0",
     "@octokit/request-error": "^7.1.2",
-    "js-yaml": "^5.6.0",
+    "js-yaml": "^5.6.1",
     "ts-deepmerge": "^8.0.0",
     "zod": "^4.6.7"
   },
